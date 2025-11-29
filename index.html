@@ -1,0 +1,279 @@
+<!--
+Food Waste Management - Single-file website
+Save this file as `index.html` and open with Live Server in VS Code or your browser.
+Features:
+- Responsive single-page site
+- Submit a food-waste report (type, weight, location, date) stored in localStorage
+- Simple dashboard to view and export reports (CSV)
+- Tips & resources section
+- Accessible form & keyboard-friendly UI
+
+To run in VS Code:
+1. Save this file as index.html in a folder.
+2. Install Live Server extension (optional) and click "Go Live" OR open the file in your browser.
+3. Modify the UI / fields as needed.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Food Waste Management</title>
+  <meta name="description" content="Track and reduce food waste — submit reports, view dashboard, and learn tips." />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#4ade80; --muted:#9aa4b2; --glass: rgba(255,255,255,0.03);
+      --radius:14px; --gap:18px; --maxw:1100px;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#071029 0%, #081226 60%);color:#e6eef6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+    .wrap{width:100%;max-width:var(--maxw)}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:54px;height:54px;background:linear-gradient(135deg,var(--accent),#34d399);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#032018;font-weight:700;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--gap)}
+
+    .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:0 6px 20px rgba(2,6,23,0.6);}
+    .glass{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(6px)}
+
+    .hero{display:flex;flex-direction:column;gap:12px}
+    .hero h2{margin:0;font-size:18px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+
+    form{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    label{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+    input,select,textarea{margin-top:6px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    textarea{resize:vertical}
+    .full{grid-column:1/-1}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:0;cursor:pointer}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),#22c55e);color:#052014}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+    .dashboard{display:flex;flex-direction:column;gap:12px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);color:#d9e6f2}
+    th{color:var(--muted);font-weight:600}
+
+    .tips{display:grid;grid-template-columns:1fr;gap:8px}
+    .tip{background:var(--glass);padding:10px;border-radius:10px}
+
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+
+    @media(max-width:880px){
+      .grid{grid-template-columns:1fr}
+      form{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">FW</div>
+        <div>
+          <h1>Food Waste Management</h1>
+          <p class="lead">Track waste, learn reduction tips, and report surplus food.</p>
+        </div>
+      </div>
+      <nav aria-label="top">
+        <button class="btn btn-ghost" id="exportBtn" title="Export reports">Export CSV</button>
+        <button class="btn btn-ghost" id="clearBtn" title="Clear reports">Clear</button>
+      </nav>
+    </header>
+
+    <main class="grid">
+      <section class="card glass">
+        <div class="hero">
+          <h2>Submit a Food Waste Report</h2>
+          <p class="lead">Share what would otherwise be wasted — helps build local coordination and measure impact.</p>
+        </div>
+
+        <form id="reportForm" aria-label="Report food waste">
+          <label>
+            Waste type
+            <select id="type" required>
+              <option value="" disabled selected>Select</option>
+              <option>Fruit & Vegetables</option>
+              <option>Cooked Food</option>
+              <option>Dairy</option>
+              <option>Bakery</option>
+              <option>Other</option>
+            </select>
+          </label>
+
+          <label>
+            Approx. weight (kg)
+            <input id="weight" type="number" step="0.1" min="0" placeholder="e.g. 1.5" required />
+          </label>
+
+          <label class="full">
+            Location / Note
+            <input id="location" type="text" placeholder="Shop, household, or neighborhood" />
+          </label>
+
+          <label>
+            Date
+            <input id="date" type="date" />
+          </label>
+
+          <label>
+            Contact (optional)
+            <input id="contact" type="text" placeholder="phone or email" />
+          </label>
+
+          <label class="full">
+            Notes
+            <textarea id="notes" rows="3" placeholder="Any extra details... (optional)"></textarea>
+          </label>
+
+          <div class="full" style="display:flex;gap:10px;justify-content:flex-end">
+            <button type="button" class="btn btn-ghost" id="fillDemo">Fill demo</button>
+            <button type="submit" class="btn btn-primary">Submit report</button>
+          </div>
+        </form>
+
+        <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:18px 0">
+
+        <div class="dashboard">
+          <h3 style="margin:0">Recent reports</h3>
+          <div style="overflow:auto;max-height:260px">
+            <table id="reportsTable" aria-describedby="Recent reports table">
+              <thead>
+                <tr><th>Date</th><th>Type</th><th>Weight (kg)</th><th>Location</th><th>Contact</th></tr>
+              </thead>
+              <tbody>
+                <!-- rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card glass">
+        <h3>Tips to reduce food waste</h3>
+        <div class="tips">
+          <div class="tip">Plan meals and buy only what you need. Create a weekly list.</div>
+          <div class="tip">Use FIFO — put new items behind older ones so older food is used first.</div>
+          <div class="tip">Store food correctly (refrigerate cooked food promptly, freeze excess).</div>
+          <div class="tip">Compost peelings & inedible scraps to reduce landfill waste.</div>
+          <div class="tip">Share surplus via local apps, community fridges, or donation partners.</div>
+        </div>
+
+        <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:14px 0">
+
+        <h4>Quick actions</h4>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="openMap">Find donation spots</button>
+          <button class="btn btn-ghost" id="showStats">Show stats</button>
+        </div>
+
+        <div id="stats" style="margin-top:12px;color:var(--muted);font-size:13px">Total reported: 0 kg • 0 reports</div>
+
+        <footer>
+          <p style="margin:6px 0">Made with care — encourage redistribution & composting.</p>
+          <small style="color:var(--muted)">Local data stored in your browser (localStorage).</small>
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // Simple front-end storage + CSV export
+    const defaultKey = 'fw_reports_v1';
+    const form = document.getElementById('reportForm');
+    const tbody = document.querySelector('#reportsTable tbody');
+    const statsEl = document.getElementById('stats');
+    const exportBtn = document.getElementById('exportBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function loadReports(){
+      try{
+        const raw = localStorage.getItem(defaultKey);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){console.error(e); return []}
+    }
+    function saveReports(list){ localStorage.setItem(defaultKey, JSON.stringify(list)); }
+
+    function addReport(r){ const arr = loadReports(); arr.unshift(r); saveReports(arr); renderTable(); }
+
+    function renderTable(){
+      const list = loadReports();
+      tbody.innerHTML = '';
+      let total = 0;
+      list.slice(0,200).forEach(rep=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${rep.date||''}</td><td>${escapeHTML(rep.type)}</td><td>${rep.weight||''}</td><td>${escapeHTML(rep.location||'')}</td><td>${escapeHTML(rep.contact||'')}</td>`;
+        tbody.appendChild(tr);
+        total += parseFloat(rep.weight)||0;
+      });
+      statsEl.textContent = `Total reported: ${round(total,2)} kg • ${list.length} ${list.length===1? 'report':'reports'}`;
+    }
+
+    function escapeHTML(s){ return String(s||'').replace(/[&<>\"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]); }
+    function round(n,d){return Math.round(n*(10**d))/(10**d)}
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const r = {
+        type: form.type.value,
+        weight: form.weight.value || '0',
+        location: form.location.value,
+        date: form.date.value || new Date().toISOString().slice(0,10),
+        contact: form.contact.value,
+        notes: form.notes.value,
+        createdAt: new Date().toISOString()
+      };
+      addReport(r);
+      form.reset();
+      form.type.focus();
+      alert('Report saved locally — share with local partners or export CSV.');
+    });
+
+    document.getElementById('fillDemo').addEventListener('click', ()=>{
+      form.type.value = 'Cooked Food'; form.weight.value = '2.4'; form.location.value = 'Community kitchen'; form.date.value = new Date().toISOString().slice(0,10);
+    });
+
+    exportBtn.addEventListener('click', ()=>{
+      const list = loadReports();
+      if(!list.length){ alert('No reports to export.'); return }
+      const header = ['date','type','weight_kg','location','contact','notes','createdAt'];
+      const rows = [header.join(',')];
+      list.forEach(r=>{
+        const line = header.map(k => '"'+String(r[k]||'').replace(/"/g,'""')+'"').join(',');
+        rows.push(line);
+      });
+      const csv = rows.join('\n');
+      const blob = new Blob([csv], {type: 'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'food-waste-reports.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      if(confirm('Clear all stored reports?')){ localStorage.removeItem(defaultKey); renderTable(); }
+    });
+
+    document.getElementById('openMap').addEventListener('click', ()=>{
+      // quick search link — opens Google Maps search for food donation centers
+      window.open('https://www.google.com/maps/search/food+donation+center+near+me','_blank');
+    });
+
+    document.getElementById('showStats').addEventListener('click', ()=>{
+      const list = loadReports();
+      const byType = {};
+      list.forEach(r=>{ byType[r.type] = (byType[r.type]||0) + (parseFloat(r.weight)||0); });
+      let msg = 'Totals by type:\n';
+      for(const k in byType) msg += `${k}: ${round(byType[k],2)} kg\n`;
+      alert(msg || 'No data');
+    });
+
+    // initialize
+    renderTable();
+  </script>
+</body>
+</html>
